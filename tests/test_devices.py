@@ -241,6 +241,35 @@ class TestDeviceRegistry:
         assert sensors["weight"]["unit"] == "kg"
         assert sensors["diet_intakes"]["unit"] == "g"
 
+    @pytest.mark.parametrize("value", [0, "0.0", None, "invalid", "nan", -1])
+    def test_cat_keeps_last_measured_weight(
+        self, mock_coordinator, sample_cat_data, value
+    ) -> None:
+        """A missing daily measurement must not overwrite a real weight."""
+        missing = {
+            **sample_cat_data,
+            "summary_simple": {
+                "weightsInfo": {"currentWeight": value, "weightUnitTip": "lb"}
+            },
+        }
+        device = CatDevice(missing, mock_coordinator)
+        assert device.weight is None
+
+        device.update_data(sample_cat_data)
+        assert device.weight == pytest.approx(6.804, abs=0.001)
+        device.update_data(missing)
+        assert device.weight == pytest.approx(6.804, abs=0.001)
+
+        device.update_data(
+            {
+                **sample_cat_data,
+                "summary_simple": {
+                    "weightsInfo": {"currentWeight": 7.1, "weightUnitTip": "kg"}
+                },
+            }
+        )
+        assert device.weight == pytest.approx(7.1)
+
     def test_create_unknown_type_falls_back_to_base(self, mock_coordinator) -> None:
         """Test unknown device type uses base Device class."""
         data = {

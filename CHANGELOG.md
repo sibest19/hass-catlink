@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+## 3.1.2 - 2026-12-15
+
+- The cat weight sensor keeps its last valid measurement when the daily CatLink weight is zero or missing.
+
 ## 3.1.1 - 2026-12-15
 
 ### Fixed

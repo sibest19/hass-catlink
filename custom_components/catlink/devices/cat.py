@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from math import isfinite
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -37,6 +38,7 @@ class CatDevice(Device):
         additional_config: Any | None = None,
     ) -> None:
         """Initialize the cat device."""
+        self._last_weight: float | None = None
         super().__init__(dat, coordinator, additional_config)
 
     async def async_init(self) -> None:
@@ -45,6 +47,16 @@ class CatDevice(Device):
 
     def update_data(self, dat: dict) -> None:
         """Update device data."""
+        summary = dat.get("summary_simple") or {}
+        info = summary.get("weightsInfo") or {}
+        value = info.get("currentWeight")
+        try:
+            weight = convert_mass(value, info.get("weightUnitTip"), UnitOfMass.KILOGRAMS)
+        except (TypeError, ValueError, OverflowError):
+            weight = None
+        # A day with no measurement can come back as zero. Keep the last weigh-in.
+        if weight is not None and weight > 0 and isfinite(weight):
+            self._last_weight = weight
         super().update_data(dat)
         self.detail = dat
 
@@ -71,11 +83,8 @@ class CatDevice(Device):
 
     @property
     def weight(self) -> float | None:
-        """Return the measured weight shown on the app's weight card, in kg."""
-        info = self._summary_section("weightsInfo")
-        return convert_mass(
-            info.get("currentWeight"), info.get("weightUnitTip"), UnitOfMass.KILOGRAMS
-        )
+        """Return the last measured weight from the app's weight card, in kg."""
+        return self._last_weight
 
     @property
     def age_years(self) -> int | None:

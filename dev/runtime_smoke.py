@@ -51,7 +51,10 @@ async def cloud_reply(self, api, pms=None, method="GET", **kwargs):
             },
         }
     if api.endswith("v3/cats"):
-        return {"returnCode": 0, "data": {"cats": []}}
+        return {
+            "returnCode": 0,
+            "data": {"cats": [{"id": "smoke-cat", "petName": "Smoke cat"}]},
+        }
     return {"returnCode": 1000, "data": None}
 
 
@@ -84,12 +87,36 @@ async def main():
                 discovery_keys=MappingProxyType({}),
                 subentries_data=[],
             )
-            with patch.object(Account, "request", cloud_reply):
+            cat_weight = 6.9
+
+            async def reply(account, api, *args, **kwargs):
+                if api.endswith("chart/summarySimple"):
+                    return {
+                        "returnCode": 0,
+                        "data": {
+                            "petSummarySimpleVO": {
+                                "weightsInfo": {
+                                    "currentWeight": cat_weight,
+                                    "weightUnitTip": "kg",
+                                }
+                            }
+                        },
+                    }
+                return await cloud_reply(account, api, *args, **kwargs)
+
+            with patch.object(Account, "request", reply):
                 await hass.config_entries.async_add(entry)
                 await hass.async_block_till_done()
                 assert entry.state is ConfigEntryState.LOADED, entry.state
                 coordinator = hass.data["catlink"]["entry_coordinators"][entry.entry_id]
+                weight_sensor = "sensor.smoke_cat_weight"
+                assert float(hass.states.get(weight_sensor).state) == 6.9
+                cat_weight = 0
                 await coordinator.async_refresh()
+                assert float(hass.states.get(weight_sensor).state) == 6.9
+                cat_weight = 7.1
+                await coordinator.async_refresh()
+                assert float(hass.states.get(weight_sensor).state) == 7.1
                 assert coordinator.last_update_success
                 states = [
                     s
