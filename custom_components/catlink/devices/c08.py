@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from functools import partial
+from math import isfinite
 from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -416,15 +417,24 @@ class C08Device(LitterDevice):
     @property
     def stats_weight_avg(self) -> float | None:
         """Return the average weight from stats, in kg."""
-        stats = self._device_stats or {}
         return convert_mass(
-            stats.get("weightAvg"), stats.get("weightUnitTip"), UnitOfMass.KILOGRAMS
+            self._positive_daily_average("weightAvg"),
+            (self._device_stats or {}).get("weightUnitTip"),
+            UnitOfMass.KILOGRAMS,
         )
 
     @property
-    def stats_duration_avg(self) -> int | None:
+    def stats_duration_avg(self) -> float | None:
         """Return the average visit duration from stats, in seconds."""
-        return self._device_stats.get("durationAvg") if self._device_stats else None
+        return self._positive_daily_average("durationAvg")
+
+    def _positive_daily_average(self, field: str) -> float | None:
+        """Treat a zero average as a day without a measurement."""
+        try:
+            value = float((self._device_stats or {}).get(field))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return value if value > 0 and isfinite(value) else None
 
     @property
     def notice_config_count(self) -> int:

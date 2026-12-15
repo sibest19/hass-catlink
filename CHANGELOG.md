@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+## 3.1.3 - 2026-12-15
+
+- The SCOOPER SE 2 reports unknown daily average weight and visit duration when CatLink reports
+  zero or no measurement. Daily visit counters can still report zero.
+
 ## 3.1.2 - 2026-12-15
 
 - The cat weight sensor keeps its last valid measurement when the daily CatLink weight is zero or missing.

@@ -591,6 +591,38 @@ class TestLitterBoxAsyncMethods:
 class TestC08Device:
     """Tests for C08Device."""
 
+    @pytest.mark.parametrize("empty_average", [0, "0.0", None])
+    async def test_daily_average_is_unknown_without_a_measurement(
+        self, mock_coordinator, sample_c08_data, empty_average
+    ) -> None:
+        """A new day clears yesterday's averages but still reports zero visits."""
+        device = C08Device(sample_c08_data, mock_coordinator)
+        stats = {"weightAvg": 15.2, "weightUnitTip": "lb", "durationAvg": 42.5}
+        visits = {"toiletCount": "1"}
+        replies = {
+            "token/litterbox/stats/data/compare/v2": {"data": {"compareData": stats}},
+            "token/litterbox/petTodayCounts": {"data": visits},
+        }
+        mock_coordinator.account.request = AsyncMock(
+            side_effect=lambda api, *_args, **_kwargs: replies.get(api, {})
+        )
+        await device.async_refresh_c08_extras()
+        assert device.stats_weight_avg == pytest.approx(6.895, abs=0.001)
+        assert device.stats_duration_avg == 42.5
+
+        stats.update(weightAvg=empty_average, durationAvg=empty_average)
+        visits["toiletCount"] = "0"
+        await device.async_refresh_c08_extras()
+        assert device.stats_weight_avg is None
+        assert device.stats_duration_avg is None
+        assert device.stats_times == 0
+
+        stats.update(weightAvg=15, durationAvg=36)
+        visits["toiletCount"] = "1"
+        await device.async_refresh_c08_extras()
+        assert device.stats_weight_avg == pytest.approx(6.804, abs=0.001)
+        assert device.stats_duration_avg == 36
+
     def test_modes_property(self, mock_coordinator, sample_c08_data) -> None:
         """Test C08Device modes."""
         device = C08Device(sample_c08_data, mock_coordinator)

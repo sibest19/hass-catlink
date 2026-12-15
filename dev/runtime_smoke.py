@@ -90,6 +90,17 @@ async def main():
             cat_weight = 6.9
 
             async def reply(account, api, *args, **kwargs):
+                if api.endswith("stats/data/compare/v2"):
+                    return {
+                        "returnCode": 0,
+                        "data": {
+                            "compareData": {
+                                "weightAvg": cat_weight,
+                                "weightUnitTip": "kg",
+                                "durationAvg": 42 if cat_weight else 0,
+                            }
+                        },
+                    }
                 if api.endswith("chart/summarySimple"):
                     return {
                         "returnCode": 0,
@@ -110,13 +121,19 @@ async def main():
                 assert entry.state is ConfigEntryState.LOADED, entry.state
                 coordinator = hass.data["catlink"]["entry_coordinators"][entry.entry_id]
                 weight_sensor = "sensor.smoke_cat_weight"
+                average_weight = "sensor.smoke_litter_box_average_weight"
+                average_duration = "sensor.smoke_litter_box_average_duration"
                 assert float(hass.states.get(weight_sensor).state) == 6.9
                 cat_weight = 0
                 await coordinator.async_refresh()
                 assert float(hass.states.get(weight_sensor).state) == 6.9
+                assert hass.states.get(average_weight).state == "unknown"
+                assert hass.states.get(average_duration).state == "unknown"
                 cat_weight = 7.1
                 await coordinator.async_refresh()
                 assert float(hass.states.get(weight_sensor).state) == 7.1
+                assert float(hass.states.get(average_weight).state) == 7.1
+                assert float(hass.states.get(average_duration).state) == 42
                 assert coordinator.last_update_success
                 states = [
                     s
