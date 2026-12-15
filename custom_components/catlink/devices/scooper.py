@@ -141,7 +141,7 @@ class ScooperDevice(LitterDevice):
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", LitterDeviceInfo)
             rdt = (
@@ -159,7 +159,7 @@ class ScooperDevice(LitterDevice):
             rdt = {}
             _LOGGER.error("Got device detail for %s failed: %s", self.name, exc)
         if not rdt:
-            data_keys = list(rsp.get("data", {}).keys()) if rsp else []
+            data_keys = list((rsp.get("data") or {}).keys()) if rsp else []
             _LOGGER.warning(
                 "Got device detail for %s failed (empty parse); response data keys: %s",
                 self.name,

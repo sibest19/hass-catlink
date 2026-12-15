@@ -1,6 +1,7 @@
 """Tests for CatLink Account module."""
 
 from datetime import timedelta
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -240,6 +241,42 @@ class TestAccountPassword:
 class TestAccountRequest:
     """Tests for Account request method."""
 
+    async def test_parallel_expired_requests_share_one_login(self, account) -> None:
+        """Requests sent with the same expired token must not invalidate each other."""
+        arrived = 0
+        all_arrived = asyncio.Event()
+
+        async def mock_request(method, url, **kwargs):
+            nonlocal arrived
+            old = kwargs["params"][CONF_TOKEN] == "existing-token"
+            if old:
+                arrived += 1
+                if arrived == 6:
+                    all_arrived.set()
+                await all_arrived.wait()
+            response = MagicMock()
+            response.json = AsyncMock(return_value={"returnCode": 1002 if old else 0})
+            return response
+
+        async def login():
+            await asyncio.sleep(0)
+            account._config[CONF_TOKEN] = "new-token"
+            return True
+
+        account.http.request = mock_request
+        with patch.object(account, "async_login", side_effect=login) as mock_login:
+            results = await asyncio.gather(*(account.request("api") for _ in range(6)))
+        assert results == [{"returnCode": 0}] * 6
+        mock_login.assert_awaited_once()
+
+    @pytest.mark.parametrize("payload", [[], ["bad"], "unavailable"])
+    async def test_non_object_response_is_a_request_failure(self, account, payload):
+        """A proxy or malformed server reply must not crash the polling loop."""
+        response = MagicMock()
+        response.json = AsyncMock(return_value=payload)
+        account.http.request = AsyncMock(return_value=response)
+        assert await account.request("api") == {}
+
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_request_get_returns_json(self, account) -> None:
         """Test request GET returns parsed JSON."""
@@ -434,9 +471,7 @@ class TestAccountAsyncLogin:
         self, hass, mock_http_session
     ) -> None:
         """Test an email account posts to login/email with the address."""
-        acc = Account(
-            hass, {CONF_EMAIL: "user@example.com", CONF_PASSWORD: "testpass"}
-        )
+        acc = Account(hass, {CONF_EMAIL: "user@example.com", CONF_PASSWORD: "testpass"})
         with (
             patch.object(acc, "request", new_callable=AsyncMock) as mock_request,
             patch.object(acc, "async_check_auth", new_callable=AsyncMock),
@@ -549,6 +584,13 @@ class TestAccountGetDevices:
 class TestAccountGetCats:
     """Tests for Account get_cats."""
 
+    async def test_null_data_does_not_crash(self, account):
+        """CatLink error replies can include an explicit null data field."""
+        with patch.object(
+            account, "request", return_value={"returnCode": 1000, "data": None}
+        ):
+            assert await account.get_cats() == []
+
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_get_cats_returns_list(self, account) -> None:
         """Test get_cats returns cats list from API."""
@@ -563,9 +605,7 @@ class TestAccountGetCats:
             mock_request.assert_called_once()
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_get_cats_login_when_no_token(
-        self, hass, mock_http_session
-    ) -> None:
+    async def test_get_cats_login_when_no_token(self, hass, mock_http_session) -> None:
         """Test get_cats calls async_login when token is empty."""
         config = {
             CONF_PHONE_IAC: "86",
@@ -626,9 +666,7 @@ class TestAccountAsyncCheckAuth:
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_check_auth_save_stores_token(self, account) -> None:
         """Test async_check_auth with save=True stores token to Store."""
-        with patch(
-            "custom_components.catlink.modules.account.Store"
-        ) as mock_store_cls:
+        with patch("custom_components.catlink.modules.account.Store") as mock_store_cls:
             mock_store = MagicMock()
             mock_store.async_load = AsyncMock(return_value={})
             mock_store.async_save = AsyncMock()
@@ -643,13 +681,9 @@ class TestAccountAsyncCheckAuth:
             assert saved[CONF_TOKEN] == "existing-token"
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_check_auth_load_restores_token_from_store(
-        self, account
-    ) -> None:
+    async def test_check_auth_load_restores_token_from_store(self, account) -> None:
         """Test async_check_auth loads token from Store when present."""
-        with patch(
-            "custom_components.catlink.modules.account.Store"
-        ) as mock_store_cls:
+        with patch("custom_components.catlink.modules.account.Store") as mock_store_cls:
             mock_store = MagicMock()
             mock_store.async_load = AsyncMock(
                 return_value={CONF_PHONE: "13812345678", CONF_TOKEN: "stored-token"}
@@ -666,13 +700,9 @@ class TestAccountAsyncCheckAuth:
                 assert result[CONF_TOKEN] == "stored-token"
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_check_auth_calls_login_when_store_empty(
-        self, account
-    ) -> None:
+    async def test_check_auth_calls_login_when_store_empty(self, account) -> None:
         """Test async_check_auth calls async_login when Store has no token."""
-        with patch(
-            "custom_components.catlink.modules.account.Store"
-        ) as mock_store_cls:
+        with patch("custom_components.catlink.modules.account.Store") as mock_store_cls:
             mock_store = MagicMock()
             mock_store.async_load = AsyncMock(return_value={})
             mock_store_cls.return_value = mock_store
@@ -706,6 +736,7 @@ class TestAccountRequestErrors:
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_request_returns_empty_on_timeout(self, account) -> None:
         """Test request returns empty dict on TimeoutError."""
+
         async def mock_request_timeout(*args, **kwargs):
             raise TimeoutError("Request timed out")
 
@@ -718,6 +749,7 @@ class TestAccountRequestErrors:
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_request_returns_empty_when_json_is_none(self, account) -> None:
         """Test request returns empty dict when response json is None."""
+
         async def mock_request_json_none(*args, **kwargs):
             resp = MagicMock()
             resp.json = AsyncMock(return_value=None)

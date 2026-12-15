@@ -88,7 +88,7 @@ class ScooperProUltraDevice(LitterDevice):
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             # No default: a field that fails validation falls back to the raw dict.
             parsed = parse_response(data, "deviceInfo", LitterDeviceInfo)
             rdt = (
@@ -121,7 +121,7 @@ class ScooperProUltraDevice(LitterDevice):
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             parsed = parse_response(data, "records", LogEntry, [])
             if isinstance(parsed, list) and parsed and hasattr(parsed[0], "model_dump"):
                 rdt = [p.model_dump() for p in parsed]

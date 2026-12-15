@@ -1,6 +1,6 @@
 """Account module for CatLink."""
 
-from asyncio import TimeoutError
+from asyncio import Lock, TimeoutError
 import base64
 import datetime
 import hashlib
@@ -49,6 +49,7 @@ class Account:
         self._config = config
         self.hass = hass
         self.http = aiohttp_client.async_get_clientsession(hass)
+        self._login_lock = Lock()
 
     def get_config(self, key, default=None) -> str:
         """Return the config of the account."""
@@ -134,6 +135,7 @@ class Account:
         method = method.upper()
         url = self.api_url(api)
         retried = kwargs.pop("_retried", False)
+        request_token = self.token
         kws = {
             "timeout": 60,
             "headers": {
@@ -141,7 +143,7 @@ class Account:
                 "User-Agent": "CATLINK/4.1.5 (iPhone; iOS 26.2.1; Scale/3.00)",
                 "app_version": "4.1.5",
                 "system_version": "26.2.1",
-                "token": self.token,
+                "token": request_token,
             },
         }
         kws.update(kwargs)
@@ -153,8 +155,8 @@ class Account:
         }
         pms = dict(unsigned)
         pms["noncestr"] = int(time.time() * 1000)
-        if self.token:
-            pms[CONF_TOKEN] = self.token
+        if request_token:
+            pms[CONF_TOKEN] = request_token
         pms["sign"] = self.params_sign(pms)
         if method in ["GET", "POST_GET"]:
             kws["params"] = pms
@@ -164,6 +166,9 @@ class Account:
         try:
             req = await self.http.request(http_method, url, **kws)
             result = await req.json() or {}
+            if not isinstance(result, dict):
+                _LOGGER.warning("Invalid API response for %s: expected an object", api)
+                return {}
             if api in (LOGIN_API_EMAIL, LOGIN_API_PHONE):
                 # The login reply carries the session token and account details.
                 _LOGGER.debug(
@@ -186,13 +191,19 @@ class Account:
                 _LOGGER.info(
                     "Token expired (1002), attempting re-login for %s", self.identifier
                 )
-                if await self.async_login():
+                # Supplemental device and cat requests run concurrently. Only
+                # renew the token if another request has not already done it.
+                async with self._login_lock:
+                    renewed = bool(self.token) and self.token != request_token
+                    if not renewed:
+                        renewed = await self.async_login()
+                if renewed:
                     return await self.request(
                         api, unsigned, method, _retried=True, **kwargs
                     )
 
             return result
-        except (ClientError, TimeoutError) as exc:  # noqa: UP041
+        except (ClientError, TimeoutError, ValueError) as exc:  # noqa: UP041
             _LOGGER.error("Request api failed: %s", [method, url, exc])
         return {}
 
@@ -286,7 +297,7 @@ class Account:
         if timezone_id:
             params["timezoneId"] = timezone_id
         rsp = await self.request(api, params)
-        cats = rsp.get("data", {}).get("cats") or []
+        cats = (rsp.get("data") or {}).get("cats") or []
         if not cats:
             # A shared account may have no cats: not worth a warning every poll.
             log = _LOGGER.debug if rsp.get("returnCode") == 0 else _LOGGER.warning

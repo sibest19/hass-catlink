@@ -45,7 +45,7 @@ git clone https://github.com/<your-user>/hass-catlink.git
 cd hass-catlink
 python3.14 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements_test.txt pytest-timeout
+pip install -r requirements_test.txt
 ```
 
 Run the tests (CI runs them the same way):
@@ -54,8 +54,20 @@ Run the tests (CI runs them the same way):
 pytest tests/ --timeout=10
 ```
 
-Lint and format the files you change with [ruff](https://docs.astral.sh/ruff/). The repository
-has no ruff configuration yet, so the defaults apply, and older files may not be clean:
+The unit test plugin currently requires Home Assistant 2026.10.4. CI also runs an independent
+runtime check with Home Assistant 2026.12.2, so the plugin cannot silently prevent testing the
+current release. In a separate environment with Home Assistant and the integration's manifest
+requirements installed, run:
+
+```shell
+python dev/runtime_smoke.py
+```
+
+This boots an isolated Home Assistant, simulates only the CatLink cloud transport, and verifies
+entity creation, handling of null API replies, refresh, reload and unload. It needs no CatLink
+credentials or device and does not change your development Home Assistant configuration.
+
+Lint and format the files you change with [ruff](https://docs.astral.sh/ruff/), using `ruff.toml`:
 
 ```shell
 pip install ruff

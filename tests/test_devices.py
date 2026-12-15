@@ -16,6 +16,22 @@ from custom_components.catlink.models.additional_cfg import AdditionalDeviceConf
 import pytest
 
 
+@pytest.mark.parametrize(
+    "device_class",
+    [Device, C08Device, FeederDevice, LitterBox, ScooperDevice, ScooperProUltraDevice],
+)
+async def test_null_device_data_does_not_crash(
+    device_class, mock_coordinator, sample_device_data
+):
+    """An API error with data:null must not prevent all devices from loading."""
+    mock_coordinator.account.request = AsyncMock(
+        return_value={"returnCode": 1000, "data": None}
+    )
+    device = device_class(sample_device_data, mock_coordinator)
+    await device.update_device_detail()
+    assert device.detail == {}
+
+
 @pytest.fixture
 def mock_coordinator():
     """Create a mock DevicesCoordinator."""
@@ -199,9 +215,7 @@ class TestDeviceRegistry:
         device = create_device(sample_pro_ultra_data, mock_coordinator)
         assert isinstance(device, ScooperProUltraDevice)
 
-    def test_create_cat_device(
-        self, mock_coordinator, sample_cat_data
-    ) -> None:
+    def test_create_cat_device(self, mock_coordinator, sample_cat_data) -> None:
         """Test create_device returns CatDevice for CAT."""
         device = create_device(sample_cat_data, mock_coordinator)
         assert isinstance(device, CatDevice)
@@ -577,7 +591,9 @@ class TestC08Device:
         assert device.notice_cat_came is True
         assert device.notice_box_full is False
 
-    def test_hass_switch_contains_notice(self, mock_coordinator, sample_c08_data) -> None:
+    def test_hass_switch_contains_notice(
+        self, mock_coordinator, sample_c08_data
+    ) -> None:
         """Test C08Device hass_switch includes notice entries."""
         device = C08Device(sample_c08_data, mock_coordinator)
         switches = device.hass_switch
@@ -617,9 +633,7 @@ class TestC08DeviceAsyncMethods:
         device.async_refresh_c08_extras.assert_called_once()
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_select_action_v3(
-        self, mock_coordinator, sample_c08_data
-    ) -> None:
+    async def test_select_action_v3(self, mock_coordinator, sample_c08_data) -> None:
         """Test select_action uses v3 command payload."""
         device = C08Device(sample_c08_data, mock_coordinator)
         mock_coordinator.account.request = AsyncMock(return_value={"returnCode": 0})
@@ -693,9 +707,7 @@ class TestC08DeviceAsyncMethods:
         assert call_args[0][1] == {**params, "deviceId": "c08-1"}
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_select_litter_type(
-        self, mock_coordinator, sample_c08_data
-    ) -> None:
+    async def test_select_litter_type(self, mock_coordinator, sample_c08_data) -> None:
         """Test select_litter_type sends litterType setting."""
         device = C08Device(sample_c08_data, mock_coordinator)
         mock_coordinator.account.request = AsyncMock(return_value={"returnCode": 0})
@@ -800,7 +812,9 @@ class TestFeederDeviceAsyncMethods:
         device.update_device_detail.assert_called_once()
 
     @pytest.mark.usefixtures("enable_custom_integrations")
-    async def test_food_out_custom_portions(self, mock_coordinator, sample_feeder_data) -> None:
+    async def test_food_out_custom_portions(
+        self, mock_coordinator, sample_feeder_data
+    ) -> None:
         """Test food_out uses custom portion value."""
         device = FeederDevice(sample_feeder_data, mock_coordinator)
         device.portions = 3

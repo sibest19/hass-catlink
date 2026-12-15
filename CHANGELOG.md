@@ -4,6 +4,23 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+## 3.1.1 - 2026-12-15
+
+### Fixed
+
+- CatLink replies containing `data: null` no longer interrupt device and cat updates,
+  including the SCOOPER SE 2 supplemental readings and device logs.
+- Parallel requests with an expired session share one login instead of invalidating
+  each other's replacement tokens.
+- Malformed JSON responses are treated as request failures instead of crashing updates.
+
+### Changed
+
+- Update phonenumbers to 9.0.45 and require Pydantic 2.13.5 or newer in the 2.x series,
+  allowing Home Assistant to select its compatible version.
+- Pin the unit test environment and add an independent runtime check on Home Assistant
+  2026.12.2 covering entity creation, refresh, reload and unload.
+
 ## 3.1.0 - 2026-11-20
 
 ### Changed

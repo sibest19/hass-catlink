@@ -78,7 +78,7 @@ class FeederDevice(LogsMixin, Device):
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", FeederDeviceInfo)
             rdt = (

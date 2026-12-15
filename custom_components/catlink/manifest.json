@@ -12,8 +12,8 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/sibest19/hass-catlink/issues",
   "requirements": [
-    "phonenumbers>=8.13.0",
-    "pydantic>=2.0"
+    "phonenumbers==9.0.45",
+    "pydantic>=2.13.5,<3.0"
   ],
-  "version": "3.1.0"
+  "version": "3.1.1"
 }

@@ -32,3 +32,26 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -v --timeout=10
+
+  runtime:
+    name: Current Home Assistant runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install current Home Assistant and integration requirements
+        run: |
+          pip install homeassistant==2026.12.2
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          with open("custom_components/catlink/manifest.json") as manifest:
+              requirements = json.load(manifest)["requirements"]
+          subprocess.run([sys.executable, "-m", "pip", "install", *requirements], check=True)
+          PY
+      - name: Verify setup, entity creation, refresh, reload and unload
+        timeout-minutes: 5
+        run: python dev/runtime_smoke.py

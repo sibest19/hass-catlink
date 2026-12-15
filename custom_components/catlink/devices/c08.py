@@ -443,7 +443,7 @@ class C08Device(LitterDevice):
             rsp = await self.account.request(
                 API_LITTERBOX_C08_INFO, {"deviceId": self.id}
             )
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", C08DeviceInfo)
             rdt = (
@@ -641,10 +641,10 @@ class C08Device(LitterDevice):
             toilet_rsp,
         ) = await asyncio.gather(*requests)
 
-        self._device_stats = stats_rsp.get("data", {}).get("compareData", {})
-        self._pet_stats = pets_rsp.get("data", {}).get("cats", [])
-        self._wifi_info = wifi_rsp.get("data", {}).get("wifiInfo", {})
-        self.set_notice_configs(notice_rsp.get("data", {}).get("noticeConfigs", []))
+        self._device_stats = (stats_rsp.get("data") or {}).get("compareData", {})
+        self._pet_stats = (pets_rsp.get("data") or {}).get("cats", [])
+        self._wifi_info = (wifi_rsp.get("data") or {}).get("wifiInfo", {})
+        self.set_notice_configs((notice_rsp.get("data") or {}).get("noticeConfigs", []))
         self._today_clean_times = (clean_rsp.get("data") or {}).get("cleanTimes")
         self._today_toilet_count = as_int(
             (toilet_rsp.get("data") or {}).get("toiletCount")

@@ -58,7 +58,7 @@ class LogsMixin:
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = rsp.get("data", {})
+            data = (rsp.get("data") or {})
             parsed = parse_response(data, response_key, LogEntry, [])
             if isinstance(parsed, list) and parsed and hasattr(parsed[0], "model_dump"):
                 rdt = [p.model_dump() for p in parsed]
