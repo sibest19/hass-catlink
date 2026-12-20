@@ -186,7 +186,7 @@ class TestDiscoverRegion:
 
     @pytest.mark.usefixtures("enable_custom_integrations")
     async def test_auto_region_probes_every_server(self, hass) -> None:
-        """Test auto-detect tries all four regions before giving up."""
+        """Test auto-detect tries all five regions before giving up."""
         with patch(
             "custom_components.catlink.modules.account.Account"
         ) as mock_account_cls:
@@ -195,7 +195,25 @@ class TestDiscoverRegion:
             mock_account_cls.return_value = mock_account
 
             assert await discover_region(hass, PHONE_CREDENTIALS) is None
-            assert mock_account.async_login.await_count == 4
+            assert mock_account.async_login.await_count == 5
+
+    @pytest.mark.usefixtures("enable_custom_integrations")
+    async def test_auto_region_finds_german_account(self, hass) -> None:
+        """Test auto-detect finds an account that only the German server knows."""
+        german_api = "https://app-deu.catlinks.cn/api/"
+
+        def make_account(_hass, config):
+            account = MagicMock()
+            account.async_login = AsyncMock(
+                return_value=config["api_base"] == german_api
+            )
+            return account
+
+        with patch(
+            "custom_components.catlink.modules.account.Account",
+            side_effect=make_account,
+        ):
+            assert await discover_region(hass, EMAIL_CREDENTIALS) == "germany"
 
 
 class TestAsInt:

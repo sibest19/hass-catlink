@@ -156,8 +156,9 @@ Setup is done in the UI. There is no YAML configuration.
    - Phone: your phone number **with the country code**, for example `+447911123456`, and your
      password. Without the country code the country is guessed, and the guess is usually wrong.
    - **Server region** (optional): *Detect automatically* (default), *Global*, *China*,
-     *United States* or *Singapore*. Automatic tries each server until one accepts the login. If
-     you know your region, pick it: a wrong password then costs one failed attempt instead of four.
+     *United States*, *Singapore* or *Germany*. Automatic tries each server until one accepts the
+     login. If you know your region, pick it: a wrong password then costs one failed attempt
+     instead of five.
 3. **Devices.** The integration lists the devices on the account. Each is marked "Supported" or
    "Limited support". Supported devices are pre-selected. You also set the **refresh interval**
    (30 to 3600 seconds, default 60).

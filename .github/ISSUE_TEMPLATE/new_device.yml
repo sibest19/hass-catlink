@@ -45,6 +45,7 @@ body:
         - China
         - USA
         - Singapore
+        - Germany
         - Auto
     validations:
       required: true

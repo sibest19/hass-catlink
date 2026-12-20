@@ -50,6 +50,7 @@ API_SERVERS: dict[str, str] = {
     "china": "https://app-sh.catlinks.cn/api/",
     "usa": "https://app-usa.catlinks.cn/api/",
     "singapore": "https://app-sgp.catlinks.cn/api/",
+    "germany": "https://app-deu.catlinks.cn/api/",
 }
 
 # Config flow error keys
