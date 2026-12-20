@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+### Added
+
+- *Germany* server region. Accounts on CatLink's German server could not sign in, because every other
+  server answers "Please register first". Automatic detection tries it too.
+
 ## 3.1.3 - 2026-12-15
 
 - The SCOOPER SE 2 reports unknown daily average weight and visit duration when CatLink reports
