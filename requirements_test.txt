@@ -4,6 +4,8 @@ pytest-asyncio==1.4.0
 # This plugin pins HA internally. Test the current release separately in CI.
 pytest-homeassistant-custom-component==0.13.375
 homeassistant==2026.10.4
+# The test plugin patches recover_adapter, which habluetooth 10 removed.
+habluetooth==9.0.0
 pytest-timeout==2.4.0
 phonenumbers==9.0.45
 pydantic==2.13.5
