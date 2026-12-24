@@ -34,12 +34,14 @@ switch over without losing your entities. See [Migrating from hasscc/catlink](#m
 ## Device support
 
 > [!WARNING]
-> **Only the SCOOPER SE 2 and cat profiles have been tested on real hardware.**
+> **Only the SCOOPER SE 2, the Open-X Pro and cat profiles have been tested on real hardware.**
 >
 > - **SCOOPER SE 2** (called `C08` in the CatLink API) and **cat profiles**: the maintainer owns
 >   these. All readings were checked live against the official app. The controls (switches and
 >   selects) send exactly what the official app sends, but not every one of them was tried on the
 >   device.
+> - **Open-X Pro** (`C08_PRO`): tested by a user. The readings were compared with the app, but not
+>   every control was tried.
 > - **All other devices**: the code was matched against the official app's code, but **nobody has
 >   tested it on real hardware yet**. It may show wrong values or not work at all.
 >
@@ -52,6 +54,7 @@ switch over without losing your entities. See [Migrating from hasscc/catlink](#m
 | Device | API `deviceType` | Status |
 | --- | --- | --- |
 | SCOOPER SE 2 | `C08` | Verified on hardware (controls: payloads match the app, not all tried) |
+| Open-X Pro | `C08_PRO` | Verified on hardware by a user (not all controls tried, not checked against the app's code) |
 | Cat profiles | — | Verified on hardware |
 | Scooper (SE / Pro) | `SCOOPER` | Matched to the app's code, not tested on hardware |
 | Scooper C1 | `LITTER_BOX_599` | Matched to the app's code, not tested on hardware |
@@ -197,6 +200,10 @@ numbers as the cat's page in the CatLink app.
 | Select (Config) | Mode (Auto, Manual, Scheduled), Litter type (Bentonite, Mixed), Safe time (1 to 30 minutes) |
 | Switch (Config) | Quiet mode, Auto burial, Continuous cleaning, Child lock, Indicator light, Keypad tone, Automatic pet weight update, Kitten mode |
 | Switch (Config) | Notify: cat visit, Notify: bin full, Notify: replace waste bag, Notify: clean litter box, Notify: replace deodorant, Notify: anti-pinch triggered, Notify: firmware update; Notify: low litter, Notify: low litter bin capacity (Disabled, the app has no setting for these) |
+
+### Open-X Pro (`C08_PRO`)
+
+The same entities as the SCOOPER SE 2, without Litter weight and Auto burial.
 
 ### Scooper (`SCOOPER`)
 

@@ -69,6 +69,9 @@ NOTICE_ITEMS: dict[str, tuple[str, str]] = {
 class C08Device(LitterDevice):
     """C08 litter box device class."""
 
+    # Endpoints that differ on a C08 variant, keyed by the C08 endpoint
+    API_OVERRIDES: dict[str, str] = {}
+
     def __init__(
         self,
         dat: dict,
@@ -446,13 +449,15 @@ class C08Device(LitterDevice):
         """Return the number of pet stats entries."""
         return len(self._pet_stats or [])
 
+    async def _request(self, api: str, *args) -> dict:
+        """Request the api on the path this model answers on."""
+        return await self.account.request(self.API_OVERRIDES.get(api, api), *args)
+
     async def update_device_detail(self) -> dict:
         """Update the device detail."""
         rsp = None
         try:
-            rsp = await self.account.request(
-                API_LITTERBOX_C08_INFO, {"deviceId": self.id}
-            )
+            rsp = await self._request(API_LITTERBOX_C08_INFO, {"deviceId": self.id})
             data = (rsp.get("data") or {})
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", C08DeviceInfo)
@@ -494,7 +499,7 @@ class C08Device(LitterDevice):
         if mod is None:
             _LOGGER.warning("Select mode failed for %s in %s", mode, self.modes)
             return False
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_CHANGE_MODE, {"workModel": mod, "deviceId": self.id}, "POST"
         )
         return await self._handle_action_result(rdt, "Select mode")
@@ -505,7 +510,7 @@ class C08Device(LitterDevice):
         if action_payload is None:
             _LOGGER.warning("Select action failed for %s", action)
             return False
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_ACTION_COMMAND_V3,
             {
                 "action": action_payload[0],
@@ -526,7 +531,7 @@ class C08Device(LitterDevice):
         if type_code is None:
             _LOGGER.warning("Select litter type failed for %s", litter_type)
             return False
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_CAT_LITTER_SETTING,
             {"litterType": type_code, "deviceId": self.id},
             "POST",
@@ -543,7 +548,7 @@ class C08Device(LitterDevice):
         if safe_value is None:
             _LOGGER.warning("Select safe time failed for %s", safe_time)
             return False
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_SAFE_TIME_SETTING,
             {"safeTime": safe_value, "deviceId": self.id},
             "POST",
@@ -577,7 +582,7 @@ class C08Device(LitterDevice):
     async def async_set_child_lock(self, enable: bool, **kwargs) -> bool:
         """Enable or disable child lock."""
         status = "01" if enable else "00"
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_KEY_LOCK,
             {"lockStatus": status, "deviceId": self.id},
             "POST",
@@ -587,7 +592,7 @@ class C08Device(LitterDevice):
     async def async_set_indicator_light(self, enable: bool, **kwargs) -> bool:
         """Enable or disable indicator light."""
         status = "ALWAYS_OPEN" if enable else "CLOSED"
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_INDICATOR_LIGHT_SETTING,
             {"status": status, "deviceId": self.id},
             "POST",
@@ -597,7 +602,7 @@ class C08Device(LitterDevice):
     async def async_set_keypad_tone(self, enable: bool, **kwargs) -> bool:
         """Enable or disable keypad tone."""
         panel_tone = "01" if enable else "00"
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_KEYPAD_TONE,
             {"panelTone": panel_tone, "kind": "00", "deviceId": self.id},
             "POST",
@@ -612,7 +617,7 @@ class C08Device(LitterDevice):
 
     async def async_set_notice(self, item: str, enable: bool, **kwargs) -> bool:
         """Enable or disable a notice item."""
-        rdt = await self.account.request(
+        rdt = await self._request(
             API_LITTERBOX_NOTICE_CONFIG_SET,
             {"noticeItem": item, "noticeSwitch": enable, "deviceId": self.id},
             "POST",
@@ -626,18 +631,14 @@ class C08Device(LitterDevice):
         tz = dt_util.get_time_zone(tz_id) if tz_id else None
         today = dt_util.now(tz).date().isoformat()
         requests = [
-            self.account.request(
-                API_LITTERBOX_STATS_DATA_COMPARE_V2, {"deviceId": self.id}
-            ),
-            self.account.request(API_LITTERBOX_STATS_CATS, {"deviceId": self.id}),
-            self.account.request(API_LITTERBOX_C08_WIFI_INFO, {"deviceId": self.id}),
-            self.account.request(
-                API_LITTERBOX_NOTICE_CONFIG_LIST_C08, {"deviceId": self.id}
-            ),
-            self.account.request(
+            self._request(API_LITTERBOX_STATS_DATA_COMPARE_V2, {"deviceId": self.id}),
+            self._request(API_LITTERBOX_STATS_CATS, {"deviceId": self.id}),
+            self._request(API_LITTERBOX_C08_WIFI_INFO, {"deviceId": self.id}),
+            self._request(API_LITTERBOX_NOTICE_CONFIG_LIST_C08, {"deviceId": self.id}),
+            self._request(
                 API_LITTERBOX_TODAY_CLEAN_TIMES, {"deviceId": self.id, "date": today}
             ),
-            self.account.request(
+            self._request(
                 API_LITTERBOX_PET_TODAY_COUNTS,
                 {"deviceId": self.id, "petId": "-1", "date": today},
             ),
@@ -671,7 +672,7 @@ class C08Device(LitterDevice):
 
     async def _issue_toggle(self, api: str, enable: bool, name: str) -> bool:
         """Issue a simple enable/disable command."""
-        rdt = await self.account.request(
+        rdt = await self._request(
             api,
             {"enable": enable, "deviceId": self.id},
             "POST",
