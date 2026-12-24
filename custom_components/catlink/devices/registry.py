@@ -9,6 +9,7 @@ from ..const import DOMAIN
 from .base import Device
 from .cat import CatDevice
 from .c08 import C08Device
+from .c08_pro import C08ProDevice
 from .feeder import FeederDevice
 from .litterbox import LitterBox
 from .scooper import ScooperDevice
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 DEVICE_TYPES: dict[str, type[Device]] = {
     "CAT": CatDevice,
     "C08": C08Device,
+    "C08_PRO": C08ProDevice,  # Open-X Pro
     "SCOOPER": ScooperDevice,
     "LITTER_BOX_599": LitterBox,  # SCOOPER C1
     "VISUAL_PRO_ULTRA": ScooperProUltraDevice,

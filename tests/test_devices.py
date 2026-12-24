@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 from custom_components.catlink.devices.base import Device
 from custom_components.catlink.devices.cat import CatDevice
 from custom_components.catlink.devices.c08 import C08Device
+from custom_components.catlink.devices.c08_pro import C08ProDevice
 from custom_components.catlink.devices.feeder import FeederDevice
 from custom_components.catlink.devices.litterbox import LitterBox
 from custom_components.catlink.devices.registry import create_device
@@ -780,6 +781,89 @@ class TestC08DeviceAsyncMethods:
         call_args = mock_coordinator.account.request.call_args
         assert call_args[0][0] == "token/litterbox/catLitterSetting"
         assert call_args[0][1]["litterType"] == "00"
+
+
+class TestC08ProDevice:
+    """Tests for C08ProDevice (Open-X Pro)."""
+
+    @pytest.fixture
+    def device(self, mock_coordinator, sample_c08_data):
+        """C08 Pro whose cloud returns the given subset of a real response."""
+        info = {
+            "deviceType": "C08_PRO",
+            "workStatus": "00",
+            "workModel": "00",
+            "finalStatus": "",
+            "keyLock": "00",
+            "safeTime": "3",
+            "indicatorLight": "ALWAYS_OPEN",
+            "paneltone": "01",
+            "litterType": 2,
+            "quietEnable": False,
+            "quietTimes": None,
+            "catLitterWeight": None,
+            "deodorantCountdown": 40,
+            "online": True,
+        }
+        mock_coordinator.account.request = AsyncMock(
+            return_value={"returnCode": 0, "data": {"deviceInfo": info}}
+        )
+        return create_device(
+            {**sample_c08_data, "deviceType": "C08_PRO"}, mock_coordinator
+        )
+
+    async def test_detail_from_pro_endpoint(self, device) -> None:
+        """Test the detail is read from the Pro path and mapped."""
+        assert isinstance(device, C08ProDevice)
+        await device.update_device_detail()
+
+        apis = [c.args[0] for c in device.account.request.call_args_list]
+        assert apis[0] == "token/detachableLitterbox/info"
+        assert "token/detachableLitterbox/wifi/info" in apis
+        assert "token/litterbox/info/c08" not in apis
+        assert (device.state, device.mode, device.online) == ("idle", "auto", True)
+        assert (device.safe_time, device.litter_type) == ("min_3", "mixed")
+        assert device.indicator_light and device.keypad_tone
+        assert not device.child_lock and not device.quiet_mode
+
+    def test_entities_without_data_are_left_out(self, device) -> None:
+        """Test entities the Pro has no data for are not created."""
+        assert "litter_weight" not in device.hass_sensor
+        assert "auto_burial" not in device.hass_switch
+        assert "child_lock" in device.hass_switch
+
+    @pytest.mark.parametrize(
+        ("method", "args", "api", "params"),
+        [
+            ("select_mode", ["manual"], "changeMode", {"workModel": "01"}),
+            (
+                "select_action",
+                ["clean_start"],
+                "actionCmd/v2",
+                {"action": "RUN", "behavior": "CLEAN"},
+            ),
+            ("async_set_child_lock", [True], "keyLock", {"lockStatus": True}),
+            (
+                "async_set_indicator_light",
+                [False],
+                "panelIndicatorLight",
+                {"status": "00"},
+            ),
+            ("async_set_keypad_tone", [False], "paneltone", {"enable": False}),
+            (
+                "async_set_quiet_mode",
+                [True],
+                "quietMode",
+                {"enable": True, "times": "22:00-07:00"},
+            ),
+        ],
+    )
+    async def test_writes(self, device, method, args, api, params) -> None:
+        """Test writes go to the Pro path with the Pro's parameters."""
+        assert await getattr(device, method)(*args) is True
+        device.account.request.assert_any_call(
+            f"token/detachableLitterbox/{api}", {**params, "deviceId": "c08-1"}, "POST"
+        )
 
 
 class TestFeederDevice:
