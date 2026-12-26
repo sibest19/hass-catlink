@@ -199,7 +199,11 @@ Options in use: `class`, `unit`, `state_class`, `entity_category`, `enabled_defa
 
 ### From new device to stable
 
-A device nobody has tested goes out as a beta first:
+The beta process lets maintainers collect test reports for a device that has not been tested
+on hardware. For agent-assisted device changes, the [hardware verification requirement](AGENTS.md#hardware-verification-before-push-or-pull-request)
+still applies before pushing a branch or opening a pull request.
+
+The beta process works as follows:
 
 1. **Request.** A user opens a *Device support / test report* issue with the diagnostics file and
    app screenshots. Unknown device types show a repair notice in Home Assistant that links to the
@@ -215,7 +219,19 @@ A device nobody has tested goes out as a beta first:
 
 ## Pull requests
 
-Fork the repository, create a branch from `main`, and open a pull request against `main`.
+Fork the repository and create a branch from `main`. Complete the applicable local checks before
+opening a pull request against `main`. GitHub runs CI checks on the pull request.
+
+For agent-assisted changes that add a device or change device communication, test the proposed
+revision in Home Assistant with a real, locally available device of each affected model before
+pushing the branch or opening the pull request. For a new device, verify discovery, setup,
+readings, and controls. For a changed command, verify the device response and, where available,
+the state Home Assistant reads back. See [AGENTS.md](AGENTS.md) for the full requirement.
+
+In the PR, report each tested device model and `deviceType` if known, firmware version,
+Home Assistant version, and results. Name each skipped manual or automated check and explain
+why it was skipped. If required hardware verification is incomplete or the firmware version
+is unknown, keep agent-assisted changes local until the missing information is available.
 
 Checklist:
 
@@ -226,7 +242,7 @@ Checklist:
 - [ ] Removed entities are in `REMOVED_ENTITIES`.
 - [ ] `CHANGELOG.md` has an entry under **Unreleased**, written for users.
 - [ ] `README.md` is updated if entities, setup or support status changed.
-- [ ] You tested on real hardware, or the PR says you did not.
+- [ ] The PR records the hardware verification details and explains each skipped check.
 
 ## Release process
 
