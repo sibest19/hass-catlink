@@ -6,8 +6,8 @@ For changes that add support for a device or change how the integration
 communicates with a device, test the proposed code in Home Assistant against a
 real, locally available device of each affected model before pushing the branch
 or opening a pull request. This applies to work on contributor branches too.
-This requirement takes precedence over the beta procedure and the untested-hardware
-checklist option in [CONTRIBUTING.md](CONTRIBUTING.md) for agent-assisted changes.
+For agent-assisted changes, this requirement takes precedence over the beta procedure in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 Exercise the affected behavior end to end. For a new device, verify discovery,
 initial setup, and the readings and controls the change exposes. For a changed

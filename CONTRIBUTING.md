@@ -219,8 +219,8 @@ The beta process works as follows:
 
 ## Pull requests
 
-Fork the repository and create a branch from `main`. Open the pull request against `main` when
-the applicable checks are complete.
+Fork the repository and create a branch from `main`. Complete the applicable local checks before
+opening a pull request against `main`. GitHub runs CI checks on the pull request.
 
 For agent-assisted changes that add a device or change device communication, test the proposed
 revision in Home Assistant with a real, locally available device of each affected model before
