@@ -21,6 +21,15 @@ from .c08 import (
 
 API_C08_PRO = "token/detachableLitterbox"
 
+# No auto burial data; what the app sends for quiet mode without a time window is
+# unknown; the cloud refuses to change the two notices (returnCode 4006).
+UNSUPPORTED_SWITCHES = {
+    "auto_burial",
+    "quiet_mode",
+    "notice_anti_pinch",
+    "notice_firmware_updated",
+}
+
 
 class C08ProDevice(C08Device):
     """C08 with its own API path; token/litterbox/info/c08 rejects its firmware version."""
@@ -48,15 +57,12 @@ class C08ProDevice(C08Device):
 
     @property
     def hass_switch(self) -> dict:
-        """Return the device switches; the Pro has no auto burial setting."""
-        return {k: v for k, v in super().hass_switch.items() if k != "auto_burial"}
-
-    async def async_set_quiet_mode(self, enable: bool, **kwargs) -> bool:
-        """Enable or disable quiet mode."""
-        times = self.detail.get("quietTimes") or "22:00-07:00"
-        return await self._set_pro(
-            "quietMode", "Quiet mode", enable=enable, times=times
-        )
+        """Return the device switches the Pro supports."""
+        return {
+            k: v
+            for k, v in super().hass_switch.items()
+            if k not in UNSUPPORTED_SWITCHES
+        }
 
     async def async_set_child_lock(self, enable: bool, **kwargs) -> bool:
         """Enable or disable child lock."""

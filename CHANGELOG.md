@@ -6,8 +6,8 @@ All notable changes to this project are listed here.
 
 ### Added
 
-- Open-X Pro (`C08_PRO`) support, with the same entities as the SCOOPER SE 2 except Litter weight and
-  Auto burial.
+- Open-X Pro (`C08_PRO`) support, with the same entities as the SCOOPER SE 2 except Litter weight,
+  Auto burial, Quiet mode, Notify: anti-pinch triggered and Notify: firmware update.
 
 ## 3.2.0 - 2026-12-21
 

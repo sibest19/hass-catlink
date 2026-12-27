@@ -826,11 +826,16 @@ class TestC08ProDevice:
         assert device.indicator_light and device.keypad_tone
         assert not device.child_lock and not device.quiet_mode
 
-    def test_entities_without_data_are_left_out(self, device) -> None:
-        """Test entities the Pro has no data for are not created."""
+    def test_unsupported_entities_are_left_out(self, device) -> None:
+        """Test entities that do not work on the Pro are not created."""
         assert "litter_weight" not in device.hass_sensor
-        assert "auto_burial" not in device.hass_switch
-        assert "child_lock" in device.hass_switch
+        assert not {
+            "auto_burial",
+            "quiet_mode",
+            "notice_anti_pinch",
+            "notice_firmware_updated",
+        } & set(device.hass_switch)
+        assert {"child_lock", "notice_box_full"} <= set(device.hass_switch)
 
     @pytest.mark.parametrize(
         ("method", "args", "api", "params"),
@@ -851,10 +856,10 @@ class TestC08ProDevice:
             ),
             ("async_set_keypad_tone", [False], "paneltone", {"enable": False}),
             (
-                "async_set_quiet_mode",
-                [True],
-                "quietMode",
-                {"enable": True, "times": "22:00-07:00"},
+                "async_set_notice",
+                ["LITTERBOX_599_BOX_FULL", False],
+                "noticeConfig/set",
+                {"noticeItem": "LITTERBOX_599_BOX_FULL", "noticeSwitch": False},
             ),
         ],
     )

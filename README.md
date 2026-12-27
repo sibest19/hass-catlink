@@ -40,8 +40,8 @@ switch over without losing your entities. See [Migrating from hasscc/catlink](#m
 >   these. All readings were checked live against the official app. The controls (switches and
 >   selects) send exactly what the official app sends, but not every one of them was tried on the
 >   device.
-> - **Open-X Pro** (`C08_PRO`): tested by a user. The readings were compared with the app, but not
->   every control was tried.
+> - **Open-X Pro** (`C08_PRO`): tested by a user. The readings were compared with the app, and every
+>   control was tried on the device.
 > - **All other devices**: the code was matched against the official app's code, but **nobody has
 >   tested it on real hardware yet**. It may show wrong values or not work at all.
 >
@@ -54,7 +54,7 @@ switch over without losing your entities. See [Migrating from hasscc/catlink](#m
 | Device | API `deviceType` | Status |
 | --- | --- | --- |
 | SCOOPER SE 2 | `C08` | Verified on hardware (controls: payloads match the app, not all tried) |
-| Open-X Pro | `C08_PRO` | Verified on hardware by a user (not all controls tried, not checked against the app's code) |
+| Open-X Pro | `C08_PRO` | Verified on hardware by a user (all controls tried, not checked against the app's code) |
 | Cat profiles | — | Verified on hardware |
 | Scooper (SE / Pro) | `SCOOPER` | Matched to the app's code, not tested on hardware |
 | Scooper C1 | `LITTER_BOX_599` | Matched to the app's code, not tested on hardware |
@@ -203,7 +203,8 @@ numbers as the cat's page in the CatLink app.
 
 ### Open-X Pro (`C08_PRO`)
 
-The same entities as the SCOOPER SE 2, without Litter weight and Auto burial.
+The same entities as the SCOOPER SE 2, without Litter weight, Auto burial, Quiet mode, Notify: anti-pinch
+triggered and Notify: firmware update. The cloud keeps those two notifications on.
 
 ### Scooper (`SCOOPER`)
 
