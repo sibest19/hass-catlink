@@ -352,5 +352,13 @@
       "title": "{model} is not supported yet",
       "description": "CatLink device {model} (deviceType `{deviceType}`) is not supported yet, so it has almost no entities.\n\nHelp add it: download the diagnostics (Settings → Devices & services → CatLink → ⋮ → Download diagnostics), then select **Learn more** to open a device support issue and attach the file."
     }
+  },
+  "exceptions": {
+    "command_refused": {
+      "message": "CatLink refused the command: {error}"
+    },
+    "no_response": {
+      "message": "CatLink did not answer. The command may not have been carried out."
+    }
   }
 }

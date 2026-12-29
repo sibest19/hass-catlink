@@ -1,5 +1,7 @@
 """Tests for CatLink platform setup (sensor, switch, binary_sensor, select, button)."""
 
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from custom_components.catlink import binary_sensor, button, select, sensor, switch
@@ -223,8 +225,6 @@ def test_every_entity_key_is_translated() -> None:
     with no name at all in the UI. This walks every device class and fails loudly
     instead.
     """
-    import json
-    from pathlib import Path
     from unittest.mock import MagicMock
 
     from custom_components.catlink.devices.registry import DEVICE_TYPES
@@ -287,3 +287,15 @@ def test_every_entity_key_is_translated() -> None:
             f"icons.json: {domain} icons for keys no device creates: "
             f"{sorted(set(domain_icons) - keys[domain])}"
         )
+
+
+def test_exception_messages_exist_in_every_language() -> None:
+    """Test every language has the same exception keys, placeholders included."""
+    folder = Path(__file__).parents[1] / "custom_components/catlink/translations"
+    messages = {
+        f.stem: json.loads(f.read_text(encoding="utf-8"))["exceptions"]
+        for f in folder.glob("*.json")
+    }
+    for texts in messages.values():
+        assert texts.keys() == messages["en"].keys()
+        assert "{error}" in texts["command_refused"]["message"]

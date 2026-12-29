@@ -16,6 +16,8 @@ from custom_components.catlink.devices.purepro import PureProDevice
 from custom_components.catlink.models.additional_cfg import AdditionalDeviceConfig
 import pytest
 
+from homeassistant.exceptions import HomeAssistantError
+
 
 @pytest.mark.parametrize(
     "device_class",
@@ -31,6 +33,60 @@ async def test_null_device_data_does_not_crash(
     device = device_class(sample_device_data, mock_coordinator)
     await device.update_device_detail()
     assert device.detail == {}
+
+
+@pytest.mark.parametrize(
+    ("device_type", "method", "args"),
+    [
+        ("LITTER_BOX_599", "select_mode", ["auto"]),
+        ("LITTER_BOX_599", "async_reset_litter", []),
+        ("SCOOPER", "select_mode", ["auto"]),
+        ("C08", "async_set_child_lock", [True]),
+        ("C08_PRO", "async_set_child_lock", [True]),
+        ("FEEDER", "food_out", []),
+        ("PUREPRO", "select_mode", ["eco"]),
+    ],
+)
+async def test_command_without_reply_raises(
+    mock_coordinator, device_type, method, args
+) -> None:
+    """Test a command CatLink never answered is not reported as done."""
+    device = create_device({"id": "1", "deviceType": device_type}, mock_coordinator)
+    # What Account.request returns on a timeout or a connection error.
+    mock_coordinator.account.request = AsyncMock(return_value={})
+    with pytest.raises(HomeAssistantError) as exc:
+        await getattr(device, method)(*args)
+    assert exc.value.translation_key == "no_response"
+    mock_coordinator.account.request.assert_called_once()
+
+
+async def test_failed_read_makes_device_unavailable_until_it_recovers(
+    mock_coordinator,
+) -> None:
+    """Test a failed read is not shown as real states, and a good one recovers."""
+    good = {
+        "returnCode": 0,
+        "data": {
+            "deviceInfo": {"keyLock": "01", "online": True},
+            "noticeConfigs": [
+                {"noticeItem": "LITTERBOX_599_BOX_FULL", "noticeSwitch": True}
+            ],
+        },
+    }
+    device = create_device({"id": "1", "deviceType": "C08"}, mock_coordinator)
+    mock_coordinator.account.request = AsyncMock(return_value=good)
+    await device.update_device_detail()
+    assert device.available and device.child_lock and device.notice_box_full
+
+    mock_coordinator.account.request = AsyncMock(return_value={})
+    await device.update_device_detail()
+    assert not device.available
+    # The notices come from their own request, which can fail alone.
+    assert device.notice_box_full
+
+    mock_coordinator.account.request = AsyncMock(return_value=good)
+    await device.update_device_detail()
+    assert device.available and device.child_lock
 
 
 @pytest.fixture
@@ -340,6 +396,9 @@ class TestLitterBox:
         device = LitterBox(sample_device_data, mock_coordinator)
         device.detail = {"litterCountdown": 5}
         assert device.litter_remaining_days == 5
+        # Text here would crash the numeric sensor, and the whole update with it.
+        device.detail = {}
+        assert device.litter_remaining_days is None
 
     def test_knob_status_cleaning_mode(
         self, mock_coordinator, sample_device_data
@@ -487,9 +546,11 @@ class TestLitterBoxAsyncMethods:
             return_value={"returnCode": 4007, "msg": "Device busy"}
         )
 
-        result = await device.select_mode("auto")
+        with pytest.raises(HomeAssistantError) as exc:
+            await device.select_mode("auto")
 
-        assert result is False
+        assert exc.value.translation_key == "command_refused"
+        assert "Device busy" in exc.value.translation_placeholders["error"]
         assert "Device busy" in device.error
 
     @pytest.mark.usefixtures("enable_custom_integrations")
@@ -986,9 +1047,9 @@ class TestFeederDeviceAsyncMethods:
             return_value={"returnCode": 500, "msg": "Device busy"}
         )
 
-        result = await device.food_out()
+        with pytest.raises(HomeAssistantError):
+            await device.food_out()
 
-        assert result is False
         assert "Device busy" in (device._action_error or "")  # noqa: SLF001
 
     @pytest.mark.usefixtures("enable_custom_integrations")

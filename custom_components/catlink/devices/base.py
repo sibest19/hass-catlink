@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
     DeviceInfo,
@@ -63,6 +64,31 @@ class Device:
         """Store API error and refresh entities so the error sensor updates."""
         self._action_error = error_msg
         self._handle_listeners()
+
+    async def _command(self, api: str, pms: dict) -> bool:
+        """Send a command and refresh the device; raise unless CatLink accepts it."""
+        rdt = await self.account.request(api, pms, "POST")
+        if not rdt:
+            # request() returns {} when no usable reply arrived.
+            self._set_action_error("No response from CatLink")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="no_response"
+            )
+        if rdt.get("returnCode", 0):
+            err_msg = format_api_error(rdt)
+            self._set_action_error(err_msg)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_refused",
+                translation_placeholders={"error": err_msg},
+            )
+        await self.update_device_detail()
+        return True
+
+    @property
+    def available(self) -> bool:
+        """Return whether the last detail read succeeded."""
+        return bool(self.detail)
 
     @property
     def id(self) -> str:
@@ -243,16 +269,7 @@ class Device:
             "workModel": mod,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select mode failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Select mode: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def select_action(self, action, **kwargs) -> bool:
         """Select the device action."""
@@ -269,16 +286,7 @@ class Device:
             "cmd": val,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select action failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Select action: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def update_device_detail(self) -> dict:
         """Update the device detail."""
@@ -289,7 +297,7 @@ class Device:
         rsp = None
         try:
             rsp = await self.account.request(api, pms)
-            data = (rsp.get("data") or {})
+            data = rsp.get("data") or {}
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", DeviceInfoBase)
             rdt = (

@@ -8,7 +8,7 @@ from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.util import dt as dt_util
 
 from ..const import _LOGGER
-from ..helpers import as_int, format_api_error, mass_options
+from ..helpers import as_int, mass_options
 from ..models.additional_cfg import AdditionalDeviceConfig
 from ..models.api.device import LitterDeviceInfo
 from ..models.api.parse import parse_response
@@ -293,16 +293,7 @@ class LitterBox(LitterDevice):
             "workModel": mod,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select mode failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Select mode: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def select_box_full_sensitivity(self, level, **kwargs) -> bool:
         """Select the box full sensitivity level."""
@@ -323,16 +314,7 @@ class LitterBox(LitterDevice):
             "deviceId": self.id,
             "level": lvl,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select box full sensitivity failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Select box full sensitivity: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def update_device_detail(self) -> dict:
         """Update the device detail."""
@@ -382,16 +364,7 @@ class LitterBox(LitterDevice):
             "cmd": val,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select action failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Select action: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def changeBag(self, mode, **kwargs) -> bool:
         """Change the garbage bag."""
@@ -400,30 +373,12 @@ class LitterBox(LitterDevice):
             "enable": mode == self.garbage_actions["00"],
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Change bag failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Change bag: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     async def reset_consumable(self, api: str) -> bool:
         """Reset a consumable (litter or deodorant) counter."""
         pms = {"deviceId": self.id}
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Reset consumable %s failed: %s", api, err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Reset consumable %s: %s", api, [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     # The endpoints the app's 599 settings and cartridge screens use.
     async def async_reset_litter(self) -> bool:
