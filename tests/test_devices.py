@@ -653,6 +653,42 @@ class TestLitterBoxAsyncMethods:
 class TestC08Device:
     """Tests for C08Device."""
 
+    @pytest.mark.parametrize("device_type", ["C08", "C08_PRO"])
+    def test_locked_notices_have_no_switch(self, mock_coordinator, device_type) -> None:
+        """Test notices the cloud lists as disabled are left out, others stay."""
+        device = create_device({"id": "1", "deviceType": device_type}, mock_coordinator)
+        device.set_notice_configs(
+            [
+                {
+                    "noticeItem": "LITTERBOX_599_ANTI_PINCH",
+                    "noticeSwitch": True,
+                    "disabled": True,
+                },
+                {
+                    "noticeItem": "LITTERBOX_599_BOX_FULL",
+                    "noticeSwitch": True,
+                    "disabled": False,
+                },
+            ]
+        )
+        assert device.locked_switches == {"notice_anti_pinch"}
+        assert "notice_anti_pinch" not in device.hass_switch
+        assert "notice_box_full" in device.hass_switch
+
+    async def test_quiet_mode_needs_hours_to_turn_on(
+        self, mock_coordinator, sample_c08_data
+    ) -> None:
+        """Test turning on without hours explains why; turning off is still sent."""
+        device = C08Device(sample_c08_data, mock_coordinator)
+        device.detail = {"quietTimes": None}
+        device._command = AsyncMock(return_value=True)  # noqa: SLF001
+        with pytest.raises(HomeAssistantError) as exc:
+            await device.async_set_quiet_mode(True)
+        assert exc.value.translation_key == "quiet_hours_missing"
+        device._command.assert_not_called()  # noqa: SLF001
+
+        assert await device.async_set_quiet_mode(False)
+
     @pytest.mark.parametrize("empty_average", [0, "0.0", None])
     async def test_daily_average_is_unknown_without_a_measurement(
         self, mock_coordinator, sample_c08_data, empty_average
@@ -821,6 +857,7 @@ class TestC08DeviceAsyncMethods:
     ) -> None:
         """Test switches send the endpoint and values the official app sends."""
         device = C08Device(sample_c08_data, mock_coordinator)
+        device.detail = {"quietTimes": "22:00-07:00"}
         mock_coordinator.account.request = AsyncMock(return_value={"returnCode": 0})
         device.update_device_detail = AsyncMock(return_value={})
 
@@ -893,8 +930,6 @@ class TestC08ProDevice:
         assert not {
             "auto_burial",
             "quiet_mode",
-            "notice_anti_pinch",
-            "notice_firmware_updated",
         } & set(device.hass_switch)
         assert {"child_lock", "notice_box_full"} <= set(device.hass_switch)
 

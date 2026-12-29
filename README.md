@@ -199,12 +199,11 @@ numbers as the cat's page in the CatLink app.
 | Select | Action (Clean: start / pause / cancel, Level litter: start / pause) |
 | Select (Config) | Mode (Auto, Manual, Scheduled), Litter type (Bentonite, Mixed), Safe time (1 to 30 minutes) |
 | Switch (Config) | Quiet mode, Auto burial, Continuous cleaning, Child lock, Indicator light, Keypad tone, Automatic pet weight update, Kitten mode |
-| Switch (Config) | Notify: cat visit, Notify: bin full, Notify: replace waste bag, Notify: clean litter box, Notify: replace deodorant, Notify: anti-pinch triggered, Notify: firmware update; Notify: low litter, Notify: low litter bin capacity (Disabled, the app has no setting for these) |
+| Switch (Config) | Notify: cat visit, Notify: bin full, Notify: replace waste bag, Notify: clean litter box, Notify: replace deodorant; Notify: low litter, Notify: low litter bin capacity (Disabled, the app has no setting for these) |
 
 ### Open-X Pro (`C08_PRO`)
 
-The same entities as the SCOOPER SE 2, without Litter weight, Auto burial, Quiet mode, Notify: anti-pinch
-triggered and Notify: firmware update. The cloud keeps those two notifications on.
+The same entities as the SCOOPER SE 2, without Litter weight, Auto burial and Quiet mode.
 
 ### Scooper (`SCOOPER`)
 

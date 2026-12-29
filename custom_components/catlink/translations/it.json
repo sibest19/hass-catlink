@@ -359,6 +359,9 @@
     },
     "no_response": {
       "message": "CatLink non ha risposto. Il comando potrebbe non essere stato eseguito."
+    },
+    "quiet_hours_missing": {
+      "message": "La modalità silenziosa non ha ancora un orario. Impostalo prima nell'app CatLink."
     }
   }
 }

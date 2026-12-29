@@ -22,13 +22,8 @@ from .c08 import (
 API_C08_PRO = "token/detachableLitterbox"
 
 # No auto burial data; what the app sends for quiet mode without a time window is
-# unknown; the cloud refuses to change the two notices (returnCode 4006).
-UNSUPPORTED_SWITCHES = {
-    "auto_burial",
-    "quiet_mode",
-    "notice_anti_pinch",
-    "notice_firmware_updated",
-}
+# unknown.
+UNSUPPORTED_SWITCHES = {"auto_burial", "quiet_mode"}
 
 
 class C08ProDevice(C08Device):

@@ -1,7 +1,7 @@
 """Tests for CatLink integration setup."""
 
 from datetime import timedelta
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from custom_components.catlink import async_setup
 from custom_components.catlink.const import (
@@ -215,6 +215,14 @@ async def test_setup_removes_stale_entities(
     kept = registry.async_get_or_create(
         "sensor", DOMAIN, "C08_AABB-error", config_entry=mock_config_entry
     )
+    locked, unlocked = (
+        registry.async_get_or_create(
+            "switch", DOMAIN, f"C08_AABB-{key}", config_entry=mock_config_entry
+        )
+        for key in ("notice_anti_pinch", "notice_box_full")
+    )
+    device = MagicMock(type="C08", mac="AABB", locked_switches={"notice_anti_pinch"})
+    mock_coordinator.return_value.devices = {"1": device}
 
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -223,6 +231,8 @@ async def test_setup_removes_stale_entities(
     assert registry.async_get(moved.entity_id) is None
     assert registry.async_get(pro_ultra.entity_id) is None
     assert registry.async_get(kept.entity_id) is not None
+    assert registry.async_get(locked.entity_id) is None
+    assert registry.async_get(unlocked.entity_id) is not None
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
