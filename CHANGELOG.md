@@ -18,6 +18,13 @@ All notable changes to this project are listed here.
 - When a device cannot be read, only its own entities become unavailable, until the next successful
   update. Before, one litter box that could not be read made the whole account unavailable, cats
   included, or showed wrong states, such as Child lock off.
+- SCOOPER SE 2: turning on Quiet mode without quiet hours now says to set them in the CatLink app
+  first.
+
+### Removed
+
+- Switches for notifications that CatLink lists as locked. On the SCOOPER SE 2 these are Notify:
+  anti-pinch triggered and Notify: firmware update, which CatLink never let anyone turn off.
 
 ## 3.2.0 - 2026-12-21
 

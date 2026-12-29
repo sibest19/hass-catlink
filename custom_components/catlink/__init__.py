@@ -32,9 +32,16 @@ REMOVED_ENTITIES = {
 
 
 @callback
-def _async_migrate_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _async_migrate_entities(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: DevicesCoordinator
+) -> None:
     """Drop entities no device creates any more; make weights follow the unit system."""
     registry = er.async_get(hass)
+    locked = {
+        f"{dvc.type}_{dvc.mac}-{key}"
+        for dvc in coordinator.devices.values()
+        for key in getattr(dvc, "locked_switches", ())
+    }
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         # Home Assistant keeps the unit an existing sensor was created with.
         # Weights were created in the CatLink app's unit (often lb): let it
@@ -54,7 +61,11 @@ def _async_migrate_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
         pro_ultra_select = entity.domain == "select" and entity.unique_id.startswith(
             "VISUAL_PRO_ULTRA_"
         )
-        if (entity.domain, key) in REMOVED_ENTITIES or pro_ultra_select:
+        if (
+            (entity.domain, key) in REMOVED_ENTITIES
+            or pro_ultra_select
+            or entity.unique_id in locked
+        ):
             registry.async_remove(entity.entity_id)
 
 
@@ -86,7 +97,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN]["coordinators"][coordinator.name] = coordinator
     hass.data[DOMAIN]["entry_coordinators"][entry.entry_id] = coordinator
 
-    _async_migrate_entities(hass, entry)
+    _async_migrate_entities(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, SUPPORTED_DOMAINS)
 
     return True

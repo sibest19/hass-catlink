@@ -9,9 +9,10 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfMass, UnitOfTime
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from custom_components.catlink.const import _LOGGER
+from custom_components.catlink.const import _LOGGER, DOMAIN
 from custom_components.catlink.devices.litter_device import LitterDevice
 from custom_components.catlink.helpers import (
     as_int,
@@ -327,6 +328,18 @@ class C08Device(LitterDevice):
         }
 
     @property
+    def locked_switches(self) -> set[str]:
+        """Return the notice switches the cloud lists but refuses to change."""
+        locked = {
+            cfg.get("noticeItem")
+            for cfg in self._notice_configs or []
+            if cfg.get("disabled")
+        }
+        return {
+            f"notice_{k}" for k, (code, _) in NOTICE_ITEMS.items() if code in locked
+        }
+
+    @property
     def hass_switch(self) -> dict:
         """Return the device switches."""
         switches = {
@@ -364,6 +377,8 @@ class C08Device(LitterDevice):
             },
         }
         for slug, (item_code, _label) in NOTICE_ITEMS.items():
+            if f"notice_{slug}" in self.locked_switches:
+                continue
             switches[f"notice_{slug}"] = {
                 "async_turn_on": partial(self.async_set_notice, item_code, True),
                 "async_turn_off": partial(self.async_set_notice, item_code, False),
@@ -564,6 +579,11 @@ class C08Device(LitterDevice):
 
     async def async_set_quiet_mode(self, enable: bool, **kwargs) -> bool:
         """Enable or disable quiet mode."""
+        if enable and not self.detail.get("quietTimes"):
+            # CatLink answers 4009 "Please set the time".
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="quiet_hours_missing"
+            )
         return await self._issue_toggle(API_LITTERBOX_QUIET_MODE, enable)
 
     async def async_set_auto_burial(self, enable: bool, **kwargs) -> bool:
