@@ -38,7 +38,15 @@ LOGIN_API_PHONE = "login/password"
 # class there but missing here is labelled "Limited support" in the config flow
 # and is not pre-selected, so it silently never gets added.
 SUPPORTED_DEVICE_TYPES = frozenset(
-    {"C08", "SCOOPER", "LITTER_BOX_599", "FEEDER", "PUREPRO", "VISUAL_PRO_ULTRA"}
+    {
+        "C08",
+        "C08_PRO",
+        "SCOOPER",
+        "LITTER_BOX_599",
+        "FEEDER",
+        "PUREPRO",
+        "VISUAL_PRO_ULTRA",
+    }
 )
 
 # Sentinel for "try every region until one accepts the credentials".
