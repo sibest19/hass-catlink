@@ -58,13 +58,9 @@ class LitterDevice(LogsMixin, Device):
         return litter_weight
 
     @property
-    def litter_remaining_days(self) -> str | int:
-        """Return the litter remaining days."""
-        try:
-            return self.detail.get("litterCountdown", "unknown")
-        except Exception as exc:
-            _LOGGER.error("Get litter remaining days failed: %s", exc)
-            return "unknown"
+    def litter_remaining_days(self) -> int | None:
+        """Return the litter remaining days, or None when the device omits them."""
+        return as_int(self.detail.get("litterCountdown"))
 
     @property
     def total_clean_time(self) -> int:

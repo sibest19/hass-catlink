@@ -58,6 +58,11 @@ class CatlinkEntity(CoordinatorEntity):
             self._attr_entity_picture = entity_picture
         self._attr_device_info = device.device_info
 
+    @property
+    def available(self) -> bool:
+        """Return False while the device cannot be read, so no stale value shows."""
+        return super().available and self._device.available
+
     async def async_added_to_hass(self) -> None:
         """Run when entity about to be added to hass."""
         await super().async_added_to_hass()

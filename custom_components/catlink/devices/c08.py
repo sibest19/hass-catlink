@@ -16,7 +16,6 @@ from custom_components.catlink.devices.litter_device import LitterDevice
 from custom_components.catlink.helpers import (
     as_int,
     convert_mass,
-    format_api_error,
     mass_options,
 )
 from custom_components.catlink.models.additional_cfg import AdditionalDeviceConfig
@@ -241,7 +240,14 @@ class C08Device(LitterDevice):
         return {
             "state": {
                 "class": SensorDeviceClass.ENUM,
-                "options": ["idle", "cleaning", "leveling", "emptying", "paused", "cancelling"],
+                "options": [
+                    "idle",
+                    "cleaning",
+                    "leveling",
+                    "emptying",
+                    "paused",
+                    "cancelling",
+                ],
                 "state_attrs": self.state_attrs,
             },
             "error": {
@@ -453,12 +459,16 @@ class C08Device(LitterDevice):
         """Request the api on the path this model answers on."""
         return await self.account.request(self.API_OVERRIDES.get(api, api), *args)
 
+    async def _command(self, api: str, pms: dict) -> bool:
+        """Send a command on the path this model answers on."""
+        return await super()._command(self.API_OVERRIDES.get(api, api), pms)
+
     async def update_device_detail(self) -> dict:
         """Update the device detail."""
         rsp = None
         try:
             rsp = await self._request(API_LITTERBOX_C08_INFO, {"deviceId": self.id})
-            data = (rsp.get("data") or {})
+            data = rsp.get("data") or {}
             raw = data.get("deviceInfo")
             parsed = parse_response(data, "deviceInfo", C08DeviceInfo)
             rdt = (
@@ -499,10 +509,9 @@ class C08Device(LitterDevice):
         if mod is None:
             _LOGGER.warning("Select mode failed for %s in %s", mode, self.modes)
             return False
-        rdt = await self._request(
-            API_LITTERBOX_CHANGE_MODE, {"workModel": mod, "deviceId": self.id}, "POST"
+        return await self._command(
+            API_LITTERBOX_CHANGE_MODE, {"workModel": mod, "deviceId": self.id}
         )
-        return await self._handle_action_result(rdt, "Select mode")
 
     async def select_action(self, action, **kwargs) -> bool:
         """Select the device action."""
@@ -510,16 +519,14 @@ class C08Device(LitterDevice):
         if action_payload is None:
             _LOGGER.warning("Select action failed for %s", action)
             return False
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_ACTION_COMMAND_V3,
             {
                 "action": action_payload[0],
                 "behavior": action_payload[1],
                 "deviceId": self.id,
             },
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Select action")
 
     async def select_litter_type(self, litter_type, **kwargs) -> bool:
         """Select the litter type."""
@@ -531,12 +538,10 @@ class C08Device(LitterDevice):
         if type_code is None:
             _LOGGER.warning("Select litter type failed for %s", litter_type)
             return False
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_CAT_LITTER_SETTING,
             {"litterType": type_code, "deviceId": self.id},
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Select litter type")
 
     async def select_safe_time(self, safe_time, **kwargs) -> bool:
         """Select the safe time option."""
@@ -548,81 +553,62 @@ class C08Device(LitterDevice):
         if safe_value is None:
             _LOGGER.warning("Select safe time failed for %s", safe_time)
             return False
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_SAFE_TIME_SETTING,
             {"safeTime": safe_value, "deviceId": self.id},
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Select safe time")
 
     async def async_set_auto_pet_weight_update(self, enable: bool, **kwargs) -> bool:
         """Set auto pet weight update."""
-        return await self._issue_toggle(
-            API_LITTERBOX_PET_WEIGHT_AUTO_UPDATE, enable, "auto pet weight update"
-        )
+        return await self._issue_toggle(API_LITTERBOX_PET_WEIGHT_AUTO_UPDATE, enable)
 
     async def async_set_quiet_mode(self, enable: bool, **kwargs) -> bool:
         """Enable or disable quiet mode."""
-        return await self._issue_toggle(API_LITTERBOX_QUIET_MODE, enable, "Quiet mode")
+        return await self._issue_toggle(API_LITTERBOX_QUIET_MODE, enable)
 
     async def async_set_auto_burial(self, enable: bool, **kwargs) -> bool:
         """Enable or disable automatic burial."""
-        return await self._issue_toggle(
-            API_LITTERBOX_DEEP_CLEAN_AUTO_BURIAL, enable, "Auto burial"
-        )
+        return await self._issue_toggle(API_LITTERBOX_DEEP_CLEAN_AUTO_BURIAL, enable)
 
     async def async_set_continuous_cleaning(self, enable: bool, **kwargs) -> bool:
         """Enable or disable continuous cleaning."""
         return await self._issue_toggle(
-            API_LITTERBOX_DEEP_CLEAN_CONTINUOUS_CLEANING,
-            enable,
-            "Continuous cleaning",
+            API_LITTERBOX_DEEP_CLEAN_CONTINUOUS_CLEANING, enable
         )
 
     async def async_set_child_lock(self, enable: bool, **kwargs) -> bool:
         """Enable or disable child lock."""
         status = "01" if enable else "00"
-        rdt = await self._request(
-            API_LITTERBOX_KEY_LOCK,
-            {"lockStatus": status, "deviceId": self.id},
-            "POST",
+        return await self._command(
+            API_LITTERBOX_KEY_LOCK, {"lockStatus": status, "deviceId": self.id}
         )
-        return await self._handle_action_result(rdt, "Child lock")
 
     async def async_set_indicator_light(self, enable: bool, **kwargs) -> bool:
         """Enable or disable indicator light."""
         status = "ALWAYS_OPEN" if enable else "CLOSED"
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_INDICATOR_LIGHT_SETTING,
             {"status": status, "deviceId": self.id},
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Indicator light")
 
     async def async_set_keypad_tone(self, enable: bool, **kwargs) -> bool:
         """Enable or disable keypad tone."""
         panel_tone = "01" if enable else "00"
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_KEYPAD_TONE,
             {"panelTone": panel_tone, "kind": "00", "deviceId": self.id},
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Keypad tone")
 
     async def async_set_kitty_model(self, enable: bool, **kwargs) -> bool:
         """Enable or disable kitty model."""
-        return await self._issue_toggle(
-            API_LITTERBOX_KITTY_MODEL_SWITCH, enable, "Kitty model"
-        )
+        return await self._issue_toggle(API_LITTERBOX_KITTY_MODEL_SWITCH, enable)
 
     async def async_set_notice(self, item: str, enable: bool, **kwargs) -> bool:
         """Enable or disable a notice item."""
-        rdt = await self._request(
+        return await self._command(
             API_LITTERBOX_NOTICE_CONFIG_SET,
             {"noticeItem": item, "noticeSwitch": enable, "deviceId": self.id},
-            "POST",
         )
-        return await self._handle_action_result(rdt, "Notice config")
 
     async def async_refresh_c08_extras(self) -> None:
         """Refresh supplemental C08 data."""
@@ -655,7 +641,11 @@ class C08Device(LitterDevice):
         self._device_stats = (stats_rsp.get("data") or {}).get("compareData", {})
         self._pet_stats = (pets_rsp.get("data") or {}).get("cats", [])
         self._wifi_info = (wifi_rsp.get("data") or {}).get("wifiInfo", {})
-        self.set_notice_configs((notice_rsp.get("data") or {}).get("noticeConfigs", []))
+        # A failed read would show every notice as off: keep the last one.
+        if notice_rsp.get("returnCode") == 0:
+            self.set_notice_configs(
+                (notice_rsp.get("data") or {}).get("noticeConfigs", [])
+            )
         self._today_clean_times = (clean_rsp.get("data") or {}).get("cleanTimes")
         self._today_toilet_count = as_int(
             (toilet_rsp.get("data") or {}).get("toiletCount")
@@ -670,26 +660,9 @@ class C08Device(LitterDevice):
             if cfg.get("noticeItem") is not None
         }
 
-    async def _issue_toggle(self, api: str, enable: bool, name: str) -> bool:
+    async def _issue_toggle(self, api: str, enable: bool) -> bool:
         """Issue a simple enable/disable command."""
-        rdt = await self._request(
-            api,
-            {"enable": enable, "deviceId": self.id},
-            "POST",
-        )
-        return await self._handle_action_result(rdt, name)
-
-    async def _handle_action_result(self, rdt: dict, action_name: str) -> bool:
-        """Handle the action response."""
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("%s failed: %s", action_name, err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("%s: %s", action_name, rdt)
-        return True
+        return await self._command(api, {"enable": enable, "deviceId": self.id})
 
     def _action_options(self) -> dict[str, tuple[str, str]]:
         """Return C08 action options mapping."""

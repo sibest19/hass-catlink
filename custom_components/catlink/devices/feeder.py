@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 
 from ..const import _LOGGER
-from ..helpers import format_api_error, mass_options
+from ..helpers import mass_options
 from ..models.additional_cfg import AdditionalDeviceConfig
 from ..models.api.device import FeederDeviceInfo
 from ..models.api.parse import parse_response
@@ -125,23 +125,14 @@ class FeederDevice(LogsMixin, Device):
             "token/device/feeder/stats/log/top5", "feederLogTop5"
         )
 
-    async def food_out(self) -> dict:
+    async def food_out(self) -> bool:
         """Food out of the device."""
         api = "token/device/feeder/foodOut"
         pms = {
             "footOutNum": self.portions,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(api, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Food out failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-        await self.update_device_detail()
-        _LOGGER.info("Food out: %s", [rdt, pms])
-        return rdt
+        return await self._command(api, pms)
 
     @property
     def hass_sensor(self) -> dict:

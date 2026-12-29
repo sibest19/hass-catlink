@@ -216,6 +216,14 @@ class TestCatlinkEntity:
         assert entity._attr_entity_picture == "https://example.com/cat2.jpg"
 
 
+def test_entity_is_unavailable_while_device_cannot_be_read(real_device) -> None:
+    """Test entity availability follows the device's last detail read."""
+    entity = CatlinkSensorEntity("error", real_device)
+    assert entity.available
+    real_device.detail = {}
+    assert not entity.available
+
+
 class TestCatlinkBinarySensorEntity:
     """Tests for CatlinkBinarySensorEntity."""
 
@@ -520,6 +528,7 @@ async def test_existing_weight_sensor_switches_to_unit_system(
         },
         mock_coordinator,
     )
+    await device.async_init()
     registry = er.async_get(hass)
     old = registry.async_get_or_create(
         "sensor",

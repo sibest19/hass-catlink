@@ -352,5 +352,13 @@
       "title": "{model} non è ancora supportato",
       "description": "Il dispositivo CatLink {model} (deviceType `{deviceType}`) non è ancora supportato, quindi ha pochissime entità.\n\nAiutaci ad aggiungerlo: scarica la diagnostica (Impostazioni → Dispositivi e servizi → CatLink → ⋮ → Scarica diagnostica), poi seleziona **Ulteriori informazioni** per aprire una segnalazione e allega il file."
     }
+  },
+  "exceptions": {
+    "command_refused": {
+      "message": "CatLink ha rifiutato il comando: {error}"
+    },
+    "no_response": {
+      "message": "CatLink non ha risposto. Il comando potrebbe non essere stato eseguito."
+    }
   }
 }

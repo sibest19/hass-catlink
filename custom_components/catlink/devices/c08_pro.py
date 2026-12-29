@@ -66,21 +66,20 @@ class C08ProDevice(C08Device):
 
     async def async_set_child_lock(self, enable: bool, **kwargs) -> bool:
         """Enable or disable child lock."""
-        return await self._set_pro("keyLock", "Child lock", lockStatus=enable)
+        return await self._set_pro("keyLock", lockStatus=enable)
 
     async def async_set_indicator_light(self, enable: bool, **kwargs) -> bool:
         """Enable or disable indicator light."""
         return await self._set_pro(
-            "panelIndicatorLight", "Indicator light", status="01" if enable else "00"
+            "panelIndicatorLight", status="01" if enable else "00"
         )
 
     async def async_set_keypad_tone(self, enable: bool, **kwargs) -> bool:
         """Enable or disable keypad tone."""
-        return await self._set_pro("paneltone", "Keypad tone", enable=enable)
+        return await self._set_pro("paneltone", enable=enable)
 
-    async def _set_pro(self, path: str, name: str, **params) -> bool:
+    async def _set_pro(self, path: str, **params) -> bool:
         """Write a setting whose parameters differ from the C08."""
-        rdt = await self.account.request(
-            f"{API_C08_PRO}/{path}", {**params, "deviceId": self.id}, "POST"
+        return await self._command(
+            f"{API_C08_PRO}/{path}", {**params, "deviceId": self.id}
         )
-        return await self._handle_action_result(rdt, name)

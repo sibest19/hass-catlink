@@ -9,6 +9,16 @@ All notable changes to this project are listed here.
 - Open-X Pro (`C08_PRO`) support, with the same entities as the SCOOPER SE 2 except Litter weight,
   Auto burial, Quiet mode, Notify: anti-pinch triggered and Notify: firmware update.
 
+### Changed
+
+- A command that CatLink refuses or does not answer now fails with an error in Home Assistant.
+  Before, a refusal only showed in the Error sensor, and a missing answer counted as success.
+  Automations that ignored such failures now stop at the failed action, unless it has
+  `continue_on_error: true`.
+- When a device cannot be read, only its own entities become unavailable, until the next successful
+  update. Before, one litter box that could not be read made the whole account unavailable, cats
+  included, or showed wrong states, such as Child lock off.
+
 ## 3.2.0 - 2026-12-21
 
 ### Added

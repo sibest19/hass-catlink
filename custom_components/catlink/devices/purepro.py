@@ -9,7 +9,6 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 
 from ..const import _LOGGER
-from ..helpers import format_api_error
 from ..models.additional_cfg import AdditionalDeviceConfig
 from .base import Device
 from .mixins.logs import LogsMixin
@@ -208,17 +207,7 @@ class PureProDevice(LogsMixin, Device):
             "runMode": mod,
             "deviceId": self.id,
         }
-        rdt = await self.account.request(API_PUREPRO_RUN_MODE, pms, "POST")
-        eno = rdt.get("returnCode", 0)
-        if eno:
-            err_msg = format_api_error(rdt)
-            _LOGGER.error("Select mode failed: %s", err_msg)
-            self._set_action_error(err_msg)
-            return False
-            
-        await self.update_device_detail()
-        _LOGGER.info("Select mode: %s", [rdt, pms])
-        return True
+        return await self._command(API_PUREPRO_RUN_MODE, pms)
 
     async def update_logs(self) -> list:
         """Update device logs."""
